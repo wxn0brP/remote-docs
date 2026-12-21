@@ -1,3 +1,4 @@
+import { decorateCodeBlocks } from "./code";
 import { $, $content, $contentInner, $nav, $toc } from "./dom";
 import { renderMermaid } from "./mermaid";
 import { initQuestions } from "./questions";
@@ -66,7 +67,7 @@ export function renderToc() {
 		state.toc
 			.map(
 				e =>
-					`<li class="l${e.level}"><a href="#${e.id}" class="toc-item">${e.text}</a></li>`,
+					`<li class="l${e.level}"><a href="#${e.id}" class="toc-item">${esc(e.text)}</a></li>`,
 			)
 			.join("") +
 		`</ul>`;
@@ -80,6 +81,7 @@ export function renderContent() {
 	}
 	$contentInner.innerHTML = state.html;
 	$content.scrollTop = 0;
+	decorateCodeBlocks($contentInner);
 	initQuestions();
 	setupScrollSpy();
 	updateProgress();

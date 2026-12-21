@@ -2,8 +2,10 @@ import { findPage, flattenPages, parseConfig, resolveConfig } from "./config";
 import { fetchText } from "./fetcher";
 import "./keyboard";
 import { render, renderNav } from "./render";
-import { loadPage, pathFromHash, renderSingleFile } from "./router";
+import { buildSearchIndex } from "./search";
+import { hashParts, loadPage, renderSingleFile } from "./router";
 import "./scroll";
+import { scrollToSection } from "./scroll";
 import { state } from "./state";
 import { closeNavDrawer } from "./ui";
 import { stripMd } from "./utils";
@@ -16,12 +18,18 @@ try {
 	state.email = new URLSearchParams(location.search).get("em") ?? "";
 
 	window.addEventListener("hashchange", () => {
-		if (state.singleFile) return;
-		const p = pathFromHash();
-		if (p) {
-			closeNavDrawer();
-			void loadPage(p);
+		const { path, section } = hashParts();
+		if (state.singleFile) {
+			if (section) scrollToSection(section);
+			return;
 		}
+		if (!path) return;
+		closeNavDrawer();
+		if (path === state.currentPath) {
+			if (section) scrollToSection(section);
+			return;
+		}
+		void loadPage(path, section);
 	});
 
 	if (singleFile) {
@@ -34,15 +42,16 @@ try {
 		state.config = config;
 		renderNav();
 		render();
+		buildSearchIndex();
 
-		const fromHash = pathFromHash();
+		const { path: fromHash, section } = hashParts();
 		const first = stripMd(flattenPages(config.nav)[0]?.path ?? "");
 		const target =
 			fromHash && findPage(config.nav, fromHash) ? fromHash : first;
 		if (!location.hash && target) {
 			location.hash = "#/" + target;
 		} else if (target) {
-			await loadPage(target);
+			await loadPage(target, fromHash === target ? section : "");
 		} else {
 			state.loading = false;
 			render();

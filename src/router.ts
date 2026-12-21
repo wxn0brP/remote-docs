@@ -1,31 +1,46 @@
 import { parseConfig } from "./config";
 import { fetchText, reloadCache } from "./fetcher";
 import { parseMarkdown } from "./markdown";
+import { buildSearchIndex } from "./search";
 import { render, render404, renderNav } from "./render";
+import { scrollToSection } from "./scroll";
 import { state } from "./state";
 import { stripMd } from "./utils";
 
-export function navigate(path: string) {
+export function hashParts() {
+	const h = location.hash;
+	if (!h.startsWith("#/"))
+		return {
+			path: "",
+			section: "",
+		};
+	const [rawPath, section = ""] = h.slice(2).split("#");
+	return {
+		path: stripMd(rawPath),
+		section,
+	};
+}
+
+export function pathFromHash() {
+	return hashParts().path;
+}
+
+export function navigate(path: string, section = "") {
 	if (!path) return;
-	const newHash = "#/" + path;
+	const newHash = "#/" + path + (section ? `#${section}` : "");
 	if (location.hash === newHash) return;
 	location.hash = newHash;
 }
 
-export function pathFromHash() {
-	const h = location.hash;
-	if (!h.startsWith("#/")) return "";
-	return stripMd(h.slice(2));
-}
-
-export async function loadPage(path: string) {
+export async function loadPage(path: string, section = "") {
 	state.currentPath = path;
 	state.loading = true;
 	state.error = "";
+	state.answers.clear();
 	render();
 	try {
 		const md = await fetchText(state.baseUrl + path + ".md");
-		const { html, toc } = parseMarkdown(md, state.baseUrl);
+		const { html, toc } = parseMarkdown(md, state.baseUrl, path);
 		state.html = html;
 		state.toc = toc;
 		state.loading = false;
@@ -33,10 +48,12 @@ export async function loadPage(path: string) {
 		render404(path);
 	}
 	render();
+	if (section) scrollToSection(section);
 }
 
 export async function forceReload() {
 	reloadCache();
+	state.searchIndex = null;
 	if (state.singleFile) {
 		await renderSingleFile(state.configUrl);
 		return;
@@ -45,6 +62,7 @@ export async function forceReload() {
 	const config = parseConfig(text, state.config?.repo);
 	state.config = config;
 	renderNav();
+	buildSearchIndex();
 	if (state.currentPath) {
 		await loadPage(state.currentPath);
 	} else {
@@ -55,14 +73,15 @@ export async function forceReload() {
 
 export async function renderSingleFile(configUrl: string) {
 	const md = await fetchText(configUrl);
-	const { html, toc } = parseMarkdown(md, state.baseUrl);
+	const fileName = configUrl.slice(configUrl.lastIndexOf("/") + 1);
+	const pagePath = stripMd(fileName);
+	const { html, toc } = parseMarkdown(md, state.baseUrl, fileName);
 	state.html = html;
 	state.toc = toc;
 	state.loading = false;
 
-	const fileName = configUrl.slice(configUrl.lastIndexOf("/") + 1);
 	const mdTitle = md.match(/^\s*#\s+(.+)$/m)?.[1]?.trim();
-	const title = mdTitle || stripMd(fileName) || "Docs";
+	const title = mdTitle || pagePath || "Docs";
 	state.config = {
 		title,
 		nav: [
@@ -72,7 +91,19 @@ export async function renderSingleFile(configUrl: string) {
 			},
 		],
 	};
-	state.currentPath = stripMd(fileName);
+	state.currentPath = pagePath;
+	state.answers.clear();
+	state.searchIndex = {
+		pages: [
+			{
+				title,
+				path: pagePath,
+				text: md,
+				lower: md.toLowerCase(),
+			},
+		],
+		ready: true,
+	};
 	renderNav();
 	render();
 }

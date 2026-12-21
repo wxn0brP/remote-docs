@@ -45,6 +45,8 @@
 	#toc,
 	#progress,
 	#help-overlay,
+	#search-overlay,
+	.anchor,
 	button {
 		display: none !important;
 	}

@@ -1,5 +1,14 @@
-import { $content, $progress, $toc } from "./dom";
+import { $, $content, $progress, $toc } from "./dom";
 import { state } from "./state";
+
+export function scrollToSection(id: string) {
+	const target = $(id);
+	if (!target) return;
+	target.scrollIntoView({
+		behavior: "smooth",
+		block: "start",
+	});
+}
 
 export function updateProgress() {
 	if (state.loading) {
@@ -11,7 +20,7 @@ export function updateProgress() {
 	$progress.style.transform = `scaleX(${ratio})`;
 }
 
-let spyAbort: AbortController = null;
+let spyAbort: AbortController | null = null;
 
 export function setupScrollSpy() {
 	spyAbort?.abort();

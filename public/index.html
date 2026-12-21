@@ -21,6 +21,7 @@
 			<h1 id="hdr-title"></h1>
 		</div>
 		<div class="hdr-right">
+			<button id="search-btn" type="button" title="Search (/)" aria-label="Search">⌕</button>
 			<button id="reload-btn" type="button" title="Reload (clear cache)" aria-label="Reload">↻</button>
 			<a id="hdr-repo" href="#" target="_blank" rel="noopener" hidden>GitHub</a>
 		</div>
@@ -35,23 +36,38 @@
 		<aside id="toc"></aside>
 	</main>
 	<div id="progress" aria-hidden="true"></div>
-	<button id="answers-btn" type="button" hidden>Show answers</button>
+	<button id="answers-btn" type="button" hidden><span id="answers-progress"></span>Show answers</button>
 	<div id="answers-modal" role="dialog" aria-modal="true" aria-labelledby="answers-title" hidden>
 		<div class="answers-card">
 			<h2 id="answers-title">Your answers</h2>
+			<p id="answers-missing" class="answers-missing" hidden></p>
 			<pre id="answers-body"></pre>
 			<div class="answers-actions">
 				<button id="answers-clear" type="button">Clear all</button>
 				<button id="answers-copy" type="button">Copy</button>
+				<button id="answers-json" type="button">Copy JSON</button>
+				<button id="answers-md" type="button">Copy MD</button>
 				<button id="answers-email" type="button" hidden>Send email</button>
 				<button id="answers-close" type="button">Close</button>
 			</div>
+		</div>
+	</div>
+	<div id="search-overlay" role="dialog" aria-modal="true" aria-label="Search docs">
+		<div class="search-card">
+			<input id="search-input" type="search" placeholder="Search pages..." autocomplete="off" aria-label="Search docs">
+			<p id="search-status" class="search-status"></p>
+			<div id="search-results" class="search-results"></div>
+			<p class="hint">Enter to open, Esc to close.</p>
 		</div>
 	</div>
 	<div id="help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title">
 		<div class="help-card">
 			<h2 id="help-title">Keyboard shortcuts</h2>
 			<table>
+				<tr>
+					<td><kbd>/</kbd></td>
+					<td>search pages</td>
+				</tr>
 				<tr>
 					<td><kbd>j</kbd></td>
 					<td>next page</td>

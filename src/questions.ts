@@ -1,88 +1,123 @@
 import { $ } from "./dom";
 import {
+	formatAnswersJson,
+	formatAnswersMarkdown,
+	formatAnswersText,
+} from "./questions.model";
+import type { AnswerRecord } from "./questions.model";
+import {
 	getQuestionText,
 	loadAllAnswers,
 	persistAnswer,
 	STORAGE_KEY,
 } from "./questions.utils";
 import { state } from "./state";
-import { esc, escAttr } from "./utils";
 
-export interface Question {
-	id: number;
-	type: "radio" | "checkbox" | "text";
-	text: string;
-	options: string[];
-}
+export type {
+	AnswerRecord,
+	Question,
+	QuestionAnswer,
+} from "./questions.model";
+export {
+	parseQuestions,
+	renderQuestionHTML,
+	resetQidCounter,
+} from "./questions.model";
 
-export interface QuestionAnswer {
-	value: string | string[];
-	custom?: string;
-}
-
-export function parseQuestions(lang: string, raw: string): Question | null {
-	const type = lang.replace(/^question-/, "").trim();
-	if (type !== "radio" && type !== "checkbox" && type !== "text") return null;
-
-	const lines = raw.split("\n").map(l => l.trim());
-	const text = lines[0] || "";
-	const options = lines
-		.slice(1)
-		.filter(l => l.startsWith("- "))
-		.map(l => l.slice(2).trim());
-
-	return {
-		id: nextQid(),
-		type,
-		text,
-		options,
-	};
-}
-
-let qidCounter = 0;
-
-function nextQid() {
-	return qidCounter++;
-}
-
-export function resetQidCounter() {
-	qidCounter = 0;
-}
-
-export function renderQuestionHTML(q: Question): string {
-	const opts = q.options.map(o => esc(o));
-
-	if (q.type === "text") {
-		return (
-			`<div class="q-block" data-qid="${q.id}" data-type="text">` +
-			`<p class="q-text">${esc(q.text)}</p>` +
-			`<textarea class="q-textarea" placeholder="Your answer..."></textarea>` +
-			`</div>`
-		);
+function records(): AnswerRecord[] {
+	const out: AnswerRecord[] = [];
+	const blocks = document.querySelectorAll<HTMLElement>(".q-block");
+	for (const block of blocks) {
+		const qid = Number(block.dataset.qid);
+		const answer = state.answers.get(qid);
+		if (!answer) continue;
+		out.push({
+			question: getQuestionText(block),
+			type: block.dataset.type as AnswerRecord["type"],
+			answer,
+			options: JSON.parse(block.dataset.options ?? "[]") as string[],
+		});
 	}
+	return out;
+}
 
-	const inputType = q.type === "radio" ? "radio" : "checkbox";
-	const optionsHTML =
-		q.options
-			.map(
-				(o, i) =>
-					`<label class="q-option"><input type="${inputType}" name="q${q.id}" value="${i}"> ${esc(o)}</label>`,
-			)
-			.join("") +
-		`<label class="q-option q-custom"><input type="${inputType}" name="q${q.id}" value="__custom__"> Other</label>` +
-		`<textarea class="q-custom-input" placeholder="Your answer..." hidden></textarea>`;
+function isAnswered(block: HTMLElement) {
+	if (block.dataset.type === "text") {
+		const ta = block.querySelector<HTMLTextAreaElement>(".q-textarea");
+		return !!ta && ta.value.trim().length > 0;
+	}
+	return !!block.querySelector<HTMLInputElement>("input:checked");
+}
 
-	return (
-		`<div class="q-block" data-qid="${q.id}" data-type="${q.type}" data-options='${escAttr(JSON.stringify(opts))}'>` +
-		`<p class="q-text">${esc(q.text)}</p>` +
-		optionsHTML +
-		`</div>`
+function refreshBlock(block: HTMLElement) {
+	const error = block.querySelector<HTMLElement>(".q-error");
+	const invalid =
+		block.dataset.required === "1" &&
+		block.dataset.touched === "1" &&
+		!isAnswered(block);
+	block.classList.toggle("invalid", invalid);
+	if (error) error.hidden = !invalid;
+}
+
+function updateAnswersButton() {
+	const btn = $("answers-btn");
+	if (!btn) return;
+	btn.hidden = state.answers.size === 0;
+}
+
+function updateProgress() {
+	const progress = $("answers-progress");
+	const blocks = document.querySelectorAll<HTMLElement>(
+		".q-block[data-required='1']",
 	);
+	let done = 0;
+	for (const block of blocks) {
+		if (isAnswered(block)) done++;
+	}
+	if (progress) {
+		progress.textContent = blocks.length
+			? `${done}/${blocks.length} answered · `
+			: "";
+	}
+	updateAnswersButton();
+}
+
+function missingRequired() {
+	const blocks = document.querySelectorAll<HTMLElement>(
+		".q-block[data-required='1']",
+	);
+	let missing = 0;
+	for (const block of blocks) {
+		if (!isAnswered(block)) missing++;
+	}
+	return missing;
+}
+
+function updateExportState() {
+	const missing = missingRequired();
+	const note = $("answers-missing");
+	if (note) {
+		note.textContent = missing ? `${missing} required answer(s) missing.` : "";
+		note.hidden = missing === 0;
+	}
+	for (const id of [
+		"answers-copy",
+		"answers-json",
+		"answers-md",
+		"answers-email",
+	]) {
+		const btn = $<HTMLButtonElement>(id);
+		if (btn) btn.disabled = missing > 0;
+	}
 }
 
 export function initQuestions() {
+	state.answers.clear();
 	const blocks = document.querySelectorAll<HTMLElement>(".q-block");
-	if (!blocks.length) return;
+	if (!blocks.length) {
+		updateProgress();
+		return;
+	}
 
 	const allSaved = loadAllAnswers();
 
@@ -90,7 +125,6 @@ export function initQuestions() {
 		const qid = Number(block.dataset.qid);
 		const type = block.dataset.type as string;
 		const qText = getQuestionText(block);
-
 		const saved = allSaved.get(qText);
 		if (!saved) continue;
 		state.answers.set(qid, saved);
@@ -127,9 +161,11 @@ export function initQuestions() {
 				}
 			}
 		}
+		block.dataset.touched = "1";
+		refreshBlock(block);
 	}
 
-	updateAnswersButton();
+	updateProgress();
 }
 
 export function handleQuestionChange(e: Event) {
@@ -142,7 +178,6 @@ export function handleQuestionChange(e: Event) {
 
 	const qid = Number(block.dataset.qid);
 	const type = block.dataset.type as string;
-
 	const qText = getQuestionText(block);
 
 	if (type === "radio") {
@@ -176,7 +211,10 @@ export function handleQuestionChange(e: Event) {
 		state.answers.set(qid, answer);
 		persistAnswer(qText, answer);
 	}
-	updateAnswersButton();
+
+	block.dataset.touched = "1";
+	refreshBlock(block);
+	updateProgress();
 }
 
 export function handleQuestionInput(e: Event) {
@@ -202,59 +240,24 @@ export function handleQuestionInput(e: Event) {
 			persistAnswer(qText, answer);
 		}
 	}
-	updateAnswersButton();
-}
 
-function updateAnswersButton() {
-	const btn = $("answers-btn");
-	if (!btn) return;
-	btn.hidden = state.answers.size === 0;
+	block.dataset.touched = "1";
+	refreshBlock(block);
+	updateProgress();
 }
 
 export function showAnswersModal() {
 	const modal = $("answers-modal");
 	if (!modal) return;
 
-	const lines: string[] = [];
-	const blocks = document.querySelectorAll<HTMLElement>(".q-block");
-
-	for (const block of blocks) {
-		const qid = Number(block.dataset.qid);
-		const type = block.dataset.type as string;
-		const answer = state.answers.get(qid);
-		if (!answer) continue;
-
-		const qText =
-			block.querySelector<HTMLElement>(".q-text")?.textContent ?? "";
-		lines.push(`Q: ${qText}`);
-
-		if (type === "text") {
-			lines.push(`A: ${answer.value || "(empty)"}`);
-		} else {
-			const options = JSON.parse(block.dataset.options ?? "[]") as string[];
-			const values = Array.isArray(answer.value)
-				? answer.value
-				: [
-						answer.value,
-					];
-			const labels = values.map(v => {
-				if (v === "__custom__") return `Other: ${answer.custom || "(empty)"}`;
-				if (typeof v === "string") {
-					const idx = options.indexOf(v);
-					return idx >= 0 ? options[idx] : v;
-				}
-				return options[Number(v)] ?? String(v);
-			});
-			lines.push(`A: ${labels.join(", ")}`);
-		}
-		lines.push("");
-	}
-
-	const summary = lines.join("\n").trim();
+	const summary = formatAnswersText(records());
 	$("answers-body").textContent = summary;
 	$("answers-copy").textContent = "Copy";
+	$("answers-json").textContent = "Copy JSON";
+	$("answers-md").textContent = "Copy MD";
 	const emailBtn = $("answers-email");
 	if (emailBtn) emailBtn.hidden = !state.email;
+	updateExportState();
 	modal.hidden = false;
 }
 
@@ -263,25 +266,37 @@ export function hideAnswersModal() {
 	if (modal) modal.hidden = true;
 }
 
-export async function copyAnswers() {
-	const body = $("answers-body");
-	if (!body) return;
-	try {
-		await navigator.clipboard.writeText(body.textContent ?? "");
-		const btn = $("answers-copy");
-		if (btn) {
+function copyText(text: string, btn: HTMLElement, label: string) {
+	void navigator.clipboard
+		.writeText(text)
+		.then(() => {
 			btn.textContent = "Copied!";
 			setTimeout(() => {
-				btn.textContent = "Copy";
+				btn.textContent = label;
 			}, 2000);
-		}
-	} catch {
-		/* ignore */
-	}
+		})
+		.catch(() => {
+			/* clipboard unavailable */
+		});
+}
+
+export function copyAnswers() {
+	const btn = $("answers-copy");
+	if (btn) copyText(formatAnswersText(records()), btn, "Copy");
+}
+
+export function copyAnswersJson() {
+	const btn = $("answers-json");
+	if (btn) copyText(formatAnswersJson(records()), btn, "Copy JSON");
+}
+
+export function copyAnswersMarkdown() {
+	const btn = $("answers-md");
+	if (btn) copyText(formatAnswersMarkdown(records()), btn, "Copy MD");
 }
 
 export function emailAnswers() {
-	if (!state.email) return;
+	if (!state.email || missingRequired()) return;
 	const body = $("answers-body");
 	if (!body) return;
 	const text = body.textContent ?? "";
@@ -291,7 +306,6 @@ export function emailAnswers() {
 }
 
 export function clearAllAnswers() {
-	if (!confirm("Clear all saved answers? This cannot be undone.")) return;
 	if (!confirm("Clear all saved answers? This cannot be undone.")) return;
 
 	localStorage.removeItem(STORAGE_KEY);
@@ -314,8 +328,10 @@ export function clearAllAnswers() {
 				ta.value = "";
 			}
 		}
+		delete block.dataset.touched;
+		refreshBlock(block);
 	}
 
-	updateAnswersButton();
+	updateProgress();
 	hideAnswersModal();
 }

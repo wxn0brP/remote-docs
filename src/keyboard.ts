@@ -1,9 +1,10 @@
 import { flattenPages } from "./config";
-import { state } from "./state";
-import { stripMd } from "./utils";
+import { $ } from "./dom";
 import { closeNavDrawer } from "./ui";
 import { navigate } from "./router";
-import { $ } from "./dom";
+import { closeSearch, isSearchOpen, openSearch } from "./search";
+import { state } from "./state";
+import { stripMd } from "./utils";
 
 export function navIndex() {
 	if (!state.config) return [];
@@ -31,7 +32,7 @@ function isTypingTarget(t: EventTarget) {
 
 const help = $("help-overlay");
 const helpClose = $("help-close");
-let gPrefix: number = null;
+let gPrefix: number | null = null;
 
 helpClose?.addEventListener("click", () => help?.classList.remove("open"));
 help?.addEventListener("click", e => {
@@ -45,18 +46,25 @@ document.addEventListener("keydown", e => {
 	const toggle = () => help?.classList.toggle("open");
 	const closeHelp = () => help?.classList.remove("open");
 
-	if (state.singleFile) {
-		if (e.key === "Escape") closeHelp();
-		return;
-	}
-
 	const now = performance.now();
 
 	if (e.key === "Escape") {
+		if (isSearchOpen()) {
+			closeSearch();
+			return;
+		}
 		closeNavDrawer();
 		closeHelp();
 		return;
 	}
+
+	if (e.key === "/") {
+		e.preventDefault();
+		openSearch();
+		return;
+	}
+
+	if (state.singleFile) return;
 
 	if (e.key === "?") {
 		e.preventDefault();
