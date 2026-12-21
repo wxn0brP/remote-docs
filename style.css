@@ -330,3 +330,288 @@ summary {
 #answers-email {
 	background: var(--bg-3);
 }
+
+#answers-progress {
+	font-weight: 400;
+	font-size: 0.85em;
+	opacity: 0.85;
+}
+
+.answers-missing {
+	color: var(--error);
+	font-size: 0.9em;
+	margin: 0 0 12px;
+}
+
+.answers-actions {
+	flex-wrap: wrap;
+}
+
+button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+pre {
+	position: relative;
+}
+
+.copy-code {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	opacity: 0;
+	font-size: 11px;
+	padding: 2px 8px;
+	z-index: 1;
+}
+
+pre:hover .copy-code,
+.copy-code:focus {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.copy-code {
+		opacity: 1;
+	}
+}
+
+.anchor {
+	opacity: 0;
+	margin-left: 8px;
+	font-weight: 400;
+	text-decoration: none;
+}
+
+#content h1:hover .anchor,
+#content h2:hover .anchor,
+#content h3:hover .anchor,
+#content h4:hover .anchor,
+.anchor:focus {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.anchor {
+		opacity: 1;
+	}
+}
+
+.admonition {
+	--adm: var(--accent);
+	background: var(--bg-2);
+	border: 1px solid var(--border);
+	border-left: 4px solid var(--adm);
+	border-radius: 6px;
+	padding: 12px 16px;
+	margin: 16px 0;
+}
+
+.admonition p:last-child {
+	margin-bottom: 0;
+}
+
+.admonition-title {
+	color: var(--adm);
+	font-weight: 600;
+	margin: 0 0 8px;
+}
+
+.admonition-title::before {
+	content: "i";
+	display: inline-block;
+	width: 1.4em;
+	height: 1.4em;
+	line-height: 1.4em;
+	text-align: center;
+	border-radius: 50%;
+	background: var(--adm);
+	color: var(--bg);
+	font-size: 0.85em;
+	margin-right: 8px;
+}
+
+.admonition-note {
+	--adm: #60a5fa;
+}
+
+.admonition-tip {
+	--adm: #34d399;
+}
+
+.admonition-info {
+	--adm: #38bdf8;
+}
+
+.admonition-warning {
+	--adm: #fbbf24;
+}
+
+.admonition-danger {
+	--adm: #f87171;
+}
+
+.admonition-caution {
+	--adm: #fb923c;
+}
+
+.admonition-tip .admonition-title::before {
+	content: "+";
+}
+
+.admonition-warning .admonition-title::before,
+.admonition-danger .admonition-title::before,
+.admonition-caution .admonition-title::before {
+	content: "!";
+}
+
+.tabs {
+	margin: 16px 0;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+.tab-list {
+	display: flex;
+	background: var(--bg-2);
+	border-bottom: 1px solid var(--border);
+	overflow-x: auto;
+}
+
+.tab {
+	background: transparent;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	color: var(--fg-dim);
+	padding: 8px 14px;
+}
+
+.tab[aria-selected="true"] {
+	color: var(--accent);
+	border-bottom-color: var(--accent);
+	background: var(--bg-3);
+}
+
+.tab-panel {
+	padding: 4px 16px;
+}
+
+.tab-panel[hidden] {
+	display: none;
+}
+
+.q-error {
+	display: block;
+	color: var(--error);
+	font-size: 0.85em;
+	margin-top: 6px;
+}
+
+.q-error[hidden] {
+	display: none;
+}
+
+.q-block.invalid {
+	border-color: var(--error);
+}
+
+#search-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.6);
+	display: none;
+	align-items: flex-start;
+	justify-content: center;
+	padding-top: 10vh;
+	z-index: 60;
+}
+
+#search-overlay.open {
+	display: flex;
+}
+
+.search-card {
+	background: var(--bg-2);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 16px;
+	width: min(600px, 92vw);
+	max-height: 76vh;
+	display: flex;
+	flex-direction: column;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+#search-input {
+	width: 100%;
+	background: var(--bg);
+	color: var(--fg);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 10px 12px;
+	font: inherit;
+}
+
+#search-input:focus {
+	outline: none;
+	border-color: var(--accent);
+}
+
+.search-status {
+	color: var(--fg-dim);
+	font-size: 12px;
+	margin: 8px 0;
+}
+
+.search-results {
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.search-result {
+	text-align: left;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px 10px;
+	background: transparent;
+	border: 1px solid transparent;
+}
+
+.search-result:hover,
+.search-result.selected {
+	background: var(--bg-3);
+	border-color: var(--border);
+}
+
+.search-result-title {
+	color: var(--fg);
+	font-weight: 600;
+}
+
+.search-result-path {
+	color: var(--accent);
+	font-size: 12px;
+}
+
+.search-result-snippet {
+	color: var(--fg-dim);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.search-result mark {
+	background: var(--accent);
+	color: var(--bg);
+	border-radius: 2px;
+}
+
+.search-empty {
+	color: var(--fg-dim);
+	margin: 8px 0;
+}
