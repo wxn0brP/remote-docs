@@ -1,6 +1,6 @@
 @media (max-width: 900px) {
 	#app {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	#toc {
@@ -66,6 +66,11 @@
 		overflow: visible !important;
 		max-width: none;
 		padding: 0;
+	}
+
+	#content table {
+		display: table;
+		overflow-x: visible;
 	}
 
 	#content h1,

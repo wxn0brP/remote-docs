@@ -1454,7 +1454,7 @@ https://github.com/highlightjs/highlight.js/issues/2277`);
 
 // src/utils.ts
 function stripMd(p) {
-  return p.replace(/\.md$/, "");
+  return p.replace(/\.md$/i, "");
 }
 function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1772,6 +1772,7 @@ var state = {
   loading: true,
   error: "",
   singleFile: false,
+  localFile: null,
   answers: new Map,
   email: "",
   searchIndex: null
@@ -11913,7 +11914,7 @@ marked.use(markedHighlight({
 }));
 function parseMarkdown(md, _baseUrl, _pagePath = "") {
   baseUrl = _baseUrl;
-  pagePath = _pagePath.endsWith(".md") ? _pagePath.slice(0, -3) : _pagePath;
+  pagePath = _pagePath.replace(/\.md$/i, "");
   pageDir = pagePath.includes("/") ? pagePath.slice(0, pagePath.lastIndexOf("/") + 1) : "";
   pageUrl = new URL(pagePath ? `${pagePath}.md` : "index.md", baseUrl).href;
   usedIds = new Map;
@@ -12435,6 +12436,10 @@ async function loadPage(path, section = "") {
 async function forceReload() {
   reloadCache();
   state.searchIndex = null;
+  if (state.localFile) {
+    renderLocalFile(state.localFile.name, state.localFile.text);
+    return;
+  }
   if (state.singleFile) {
     await renderSingleFile(state.configUrl);
     return;
@@ -12451,9 +12456,7 @@ async function forceReload() {
     render();
   }
 }
-async function renderSingleFile(configUrl) {
-  const md = await fetchText(configUrl);
-  const fileName = configUrl.slice(configUrl.lastIndexOf("/") + 1);
+function renderMarkdownDoc(md, fileName) {
   const pagePath = stripMd(fileName);
   const { html, toc } = parseMarkdown(md, state.baseUrl, fileName);
   state.html = html;
@@ -12485,6 +12488,23 @@ async function renderSingleFile(configUrl) {
   };
   renderNav();
   render();
+}
+async function renderSingleFile(configUrl) {
+  const md = await fetchText(configUrl);
+  const fileName = configUrl.slice(configUrl.lastIndexOf("/") + 1);
+  renderMarkdownDoc(md, fileName);
+}
+function renderLocalFile(name, text) {
+  state.localFile = {
+    name,
+    text
+  };
+  state.singleFile = true;
+  state.configUrl = "";
+  state.baseUrl = new URL(".", location.href).href;
+  if (location.hash)
+    location.hash = "";
+  renderMarkdownDoc(text, name);
 }
 
 // src/ui.ts
@@ -12706,7 +12726,97 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// src/local.ts
+var isMdFile = (file) => /\.(md|markdown)$/i.test(file.name);
+function showError(message) {
+  state.loading = false;
+  state.error = message;
+  state.html = `<p class="error">${esc(message)}</p>`;
+  render();
+}
+async function loadLocalFile(file) {
+  if (!isMdFile(file)) {
+    showError(`unsupported file: ${file.name} (expected .md)`);
+    return;
+  }
+  try {
+    const text = await file.text();
+    renderLocalFile(file.name, text);
+  } catch (e) {
+    showError(e?.message ?? String(e));
+  }
+}
+function showOpenPrompt(error = "") {
+  state.localFile = null;
+  state.singleFile = false;
+  state.config = null;
+  state.configUrl = "";
+  state.baseUrl = new URL(".", location.href).href;
+  state.currentPath = "";
+  state.toc = [];
+  state.loading = false;
+  state.error = error;
+  state.html = `<h1>Remote Docs</h1>` + (error ? `<p class="error">${esc(error)}</p>` : "") + `<p>Open a markdown file from your disk to view it here.</p>` + `<button type="button" data-open-file>Open .md file</button>`;
+  render();
+}
+function initLocalFile() {
+  const input = $("file-input");
+  const pick = () => input?.click();
+  $("open-btn")?.addEventListener("click", pick);
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-open-file]"))
+      pick();
+  });
+  input?.addEventListener("change", () => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (file)
+      loadLocalFile(file);
+  });
+  const hint = $("drop-hint");
+  let dragDepth = 0;
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  const resetDrag = () => {
+    dragDepth = 0;
+    if (hint)
+      hint.hidden = true;
+  };
+  document.addEventListener("dragenter", (e) => {
+    if (!hasFiles(e))
+      return;
+    e.preventDefault();
+    dragDepth++;
+    if (hint)
+      hint.hidden = false;
+  });
+  document.addEventListener("dragover", (e) => {
+    if (!hasFiles(e))
+      return;
+    e.preventDefault();
+    if (e.dataTransfer)
+      e.dataTransfer.dropEffect = "copy";
+  });
+  document.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth && hint)
+      hint.hidden = true;
+  });
+  document.addEventListener("dragend", resetDrag);
+  window.addEventListener("blur", resetDrag);
+  document.addEventListener("drop", (e) => {
+    if (!hasFiles(e))
+      return;
+    e.preventDefault();
+    resetDrag();
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    const file = files.find(isMdFile) ?? files[0];
+    if (file)
+      loadLocalFile(file);
+  });
+}
+
 // src/index.ts
+initLocalFile();
 try {
   const resolved = resolveConfig(new URLSearchParams(location.search));
   const { configUrl, baseUrl, repoUrl, singleFile } = resolved;
@@ -12754,10 +12864,8 @@ try {
     }
   }
 } catch (e) {
-  state.loading = false;
-  state.error = e?.message ?? String(e);
-  render();
+  showOpenPrompt(e?.message ?? String(e));
 }
 
-//# debugId=64C3DA848898EFD364756E2164756E21
+//# debugId=7225A9F2085C681564756E2164756E21
 //# sourceMappingURL=index.js.map
