@@ -151,6 +151,14 @@ table {
 	margin: 22px 0;
 }
 
+#content table {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+}
+
 th,
 td {
 	border: 1px solid var(--border);

@@ -77,7 +77,7 @@
 #app {
 	flex: 1;
 	display: grid;
-	grid-template-columns: 260px 1fr 220px;
+	grid-template-columns: 260px minmax(0, 1fr) 220px;
 	min-height: 0;
 }
 
@@ -138,6 +138,7 @@
 }
 
 #content {
+	min-width: 0;
 	overflow-y: auto;
 	scrollbar-gutter: stable;
 }
