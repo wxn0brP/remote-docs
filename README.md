@@ -14,6 +14,8 @@ open `index.html` in a browser and pass one of:
 
 `?r` and `?l` accept a partial path; if it does not end in `.md` or `.txt`, `remote-docs.txt` is appended automatically.
 
+to view a markdown file from your disk, click the open-file button in the header (or drop a `.md` file onto the page). this also works when `index.html` is opened without any query parameters.
+
 ## config format (`remote-docs.txt`)
 
 ```

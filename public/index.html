@@ -24,10 +24,12 @@
 			<h1 id="hdr-title"></h1>
 		</div>
 		<div class="hdr-right">
+			<button id="open-btn" type="button" title="Open .md file from disk" aria-label="Open .md file from disk">↥</button>
 			<button id="search-btn" type="button" title="Search (/)" aria-label="Search">⌕</button>
 			<button id="reload-btn" type="button" title="Reload (clear cache)" aria-label="Reload">↻</button>
 			<a id="hdr-repo" href="#" target="_blank" rel="noopener" hidden>GitHub</a>
 		</div>
+		<input id="file-input" type="file" accept=".md,.markdown,text/markdown" hidden>
 	</header>
 	<main id="app">
 		<aside id="nav"></aside>
@@ -39,6 +41,7 @@
 		<aside id="toc"></aside>
 	</main>
 	<div id="progress" aria-hidden="true"></div>
+	<div id="drop-hint" hidden>Drop a .md file to open</div>
 	<button id="answers-btn" type="button" hidden><span id="answers-progress"></span>Show answers</button>
 	<div id="answers-modal" role="dialog" aria-modal="true" aria-labelledby="answers-title" hidden>
 		<div class="answers-card">

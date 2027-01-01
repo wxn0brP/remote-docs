@@ -1,5 +1,5 @@
 export function stripMd(p: string) {
-	return p.replace(/\.md$/, "");
+	return p.replace(/\.md$/i, "");
 }
 
 export function esc(s: string) {

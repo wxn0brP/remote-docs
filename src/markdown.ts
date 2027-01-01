@@ -333,7 +333,7 @@ export function parseMarkdown(
 	toc: TocEntry[];
 } {
 	baseUrl = _baseUrl;
-	pagePath = _pagePath.endsWith(".md") ? _pagePath.slice(0, -3) : _pagePath;
+	pagePath = _pagePath.replace(/\.md$/i, "");
 	pageDir = pagePath.includes("/")
 		? pagePath.slice(0, pagePath.lastIndexOf("/") + 1)
 		: "";

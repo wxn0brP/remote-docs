@@ -23,6 +23,10 @@ export const state = {
 	loading: true,
 	error: "",
 	singleFile: false,
+	localFile: null as {
+		name: string;
+		text: string;
+	} | null,
 	answers: new Map<number, QuestionAnswer>(),
 	email: "",
 	searchIndex: null as SearchIndex | null,

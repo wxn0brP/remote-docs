@@ -54,6 +54,10 @@ export async function loadPage(path: string, section = "") {
 export async function forceReload() {
 	reloadCache();
 	state.searchIndex = null;
+	if (state.localFile) {
+		renderLocalFile(state.localFile.name, state.localFile.text);
+		return;
+	}
 	if (state.singleFile) {
 		await renderSingleFile(state.configUrl);
 		return;
@@ -71,9 +75,7 @@ export async function forceReload() {
 	}
 }
 
-export async function renderSingleFile(configUrl: string) {
-	const md = await fetchText(configUrl);
-	const fileName = configUrl.slice(configUrl.lastIndexOf("/") + 1);
+export function renderMarkdownDoc(md: string, fileName: string) {
 	const pagePath = stripMd(fileName);
 	const { html, toc } = parseMarkdown(md, state.baseUrl, fileName);
 	state.html = html;
@@ -106,4 +108,22 @@ export async function renderSingleFile(configUrl: string) {
 	};
 	renderNav();
 	render();
+}
+
+export async function renderSingleFile(configUrl: string) {
+	const md = await fetchText(configUrl);
+	const fileName = configUrl.slice(configUrl.lastIndexOf("/") + 1);
+	renderMarkdownDoc(md, fileName);
+}
+
+export function renderLocalFile(name: string, text: string) {
+	state.localFile = {
+		name,
+		text,
+	};
+	state.singleFile = true;
+	state.configUrl = "";
+	state.baseUrl = new URL(".", location.href).href;
+	if (location.hash) location.hash = "";
+	renderMarkdownDoc(text, name);
 }

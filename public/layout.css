@@ -275,6 +275,25 @@
 	will-change: transform;
 }
 
+#drop-hint {
+	position: fixed;
+	inset: 8px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 2px dashed var(--accent);
+	border-radius: 10px;
+	background: rgba(0, 0, 0, 0.75);
+	color: var(--accent-hi);
+	font-size: 18px;
+	z-index: 200;
+	pointer-events: none;
+}
+
+#drop-hint[hidden] {
+	display: none;
+}
+
 #help-overlay {
 	position: fixed;
 	inset: 0;

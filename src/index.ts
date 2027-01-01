@@ -3,12 +3,15 @@ import { fetchText } from "./fetcher";
 import "./keyboard";
 import { render, renderNav } from "./render";
 import { buildSearchIndex } from "./search";
+import { initLocalFile, showOpenPrompt } from "./local";
 import { hashParts, loadPage, renderSingleFile } from "./router";
 import "./scroll";
 import { scrollToSection } from "./scroll";
 import { state } from "./state";
 import { closeNavDrawer } from "./ui";
 import { stripMd } from "./utils";
+
+initLocalFile();
 
 try {
 	const resolved = resolveConfig(new URLSearchParams(location.search));
@@ -58,7 +61,5 @@ try {
 		}
 	}
 } catch (e: any) {
-	state.loading = false;
-	state.error = e?.message ?? String(e);
-	render();
+	showOpenPrompt(e?.message ?? String(e));
 }
